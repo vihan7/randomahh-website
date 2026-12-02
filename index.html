@@ -1,1 +1,84 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BlockHouse Builder</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>🏡 BlockHouse Builder</h1>
+      <p>Collect furniture and make your house your own.</p>
+    </div>
+    <div class="top-actions">
+      <span id="saveStatus">Saved locally</span>
+      <button id="saveButton">Save</button>
+      <button id="resetButton" class="danger">New Game</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="game-panel">
+      <div class="game-heading">
+        <div>
+          <h2>Your House</h2>
+          <p>Explore, collect, and decorate!</p>
+        </div>
+        <div class="level-label">BUILD MODE</div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="game" width="960" height="640"
+          aria-label="Top-down house building game"></canvas>
+      </div>
+
+      <div class="controls">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys: Move</span>
+        <span><kbd>E</kbd>: Collect nearby furniture</span>
+        <span><kbd>Click</kbd>: Place selected furniture</span>
+        <span><kbd>R</kbd>: Rotate furniture</span>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <section class="side-card">
+        <h2>🎒 Inventory</h2>
+        <p class="muted">Select an item, then click an empty floor tile.</p>
+        <div id="inventory" class="inventory"></div>
+      </section>
+
+      <section class="side-card">
+        <h2>📦 Nearby Furniture</h2>
+        <p class="muted">Walk close to a furniture box and press E.</p>
+        <div id="nearby" class="nearby">
+          Explore the house to find furniture.
+        </div>
+      </section>
+
+      <section class="side-card">
+        <h2>⭐ House Progress</h2>
+        <div class="progress-track">
+          <div id="progressBar"></div>
+        </div>
+        <p id="progressText">0 furniture items placed</p>
+      </section>
+
+      <section class="side-card tip-card">
+        <h3>Building tips</h3>
+        <p>• Furniture cannot overlap.</p>
+        <p>• You can rotate furniture with R.</p>
+        <p>• Your progress saves in this browser.</p>
+        <p>• Find all the furniture boxes!</p>
+      </section>
+    </aside>
+  </main>
+
+  <div id="message" class="message" role="status"></div>
+
+  <script src="game.js"></script>
+</body>
+</html>
+
