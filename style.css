@@ -1,1 +1,270 @@
 
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #111827;
+  color: #f8fafc;
+  font-family: Arial, sans-serif;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 14px;
+  color: white;
+  background: #4f46e5;
+  font-weight: bold;
+}
+
+button:hover {
+  filter: brightness(1.15);
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 4%;
+  background: #1f2937;
+  border-bottom: 1px solid #374151;
+}
+
+.topbar h1 {
+  margin: 0 0 5px;
+  font-size: 25px;
+}
+
+.topbar p,
+.game-heading p {
+  margin: 0;
+  color: #9ca3af;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+#saveStatus {
+  color: #86efac;
+  font-size: 13px;
+}
+
+.danger {
+  background: #b91c1c;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  max-width: 1500px;
+  margin: auto;
+  padding: 24px;
+}
+
+.game-panel,
+.side-card {
+  background: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 15px;
+  padding: 18px;
+}
+
+.game-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.game-heading h2,
+.side-card h2 {
+  margin: 0 0 6px;
+}
+
+.level-label {
+  background: #312e81;
+  color: #c4b5fd;
+  padding: 8px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.canvas-wrap {
+  overflow: auto;
+  border-radius: 10px;
+  background: #365b35;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  cursor: crosshair;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 15px;
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+kbd {
+  display: inline-block;
+  background: #374151;
+  border: 1px solid #64748b;
+  border-radius: 4px;
+  padding: 3px 6px;
+  margin-right: 3px;
+  color: white;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.side-card h2 {
+  font-size: 18px;
+}
+
+.muted {
+  color: #9ca3af;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.inventory {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.inventory-item {
+  background: #374151;
+  border: 2px solid transparent;
+  padding: 12px 6px;
+  text-align: center;
+  border-radius: 9px;
+  color: white;
+}
+
+.inventory-item.selected {
+  border-color: #a78bfa;
+  background: #312e81;
+}
+
+.inventory-item .emoji {
+  display: block;
+  font-size: 25px;
+  margin-bottom: 5px;
+}
+
+.inventory-item small {
+  display: block;
+  color: #cbd5e1;
+  margin-top: 4px;
+}
+
+.nearby {
+  margin-top: 12px;
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.progress-track {
+  height: 12px;
+  background: #374151;
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 15px 0 8px;
+}
+
+#progressBar {
+  height: 100%;
+  width: 0%;
+  background: #22c55e;
+  transition: width 0.2s;
+}
+
+#progressText {
+  color: #cbd5e1;
+  font-size: 13px;
+}
+
+.tip-card p {
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 8px 0;
+}
+
+.message {
+  position: fixed;
+  left: 50%;
+  bottom: 25px;
+  transform: translateX(-50%) translateY(20px);
+  opacity: 0;
+  pointer-events: none;
+  background: #4f46e5;
+  color: white;
+  padding: 12px 20px;
+  border-radius: 10px;
+  transition: 0.2s;
+  z-index: 5;
+  text-align: center;
+}
+
+.message.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 950px) {
+  .layout {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+
+  .sidebar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .sidebar {
+    grid-template-columns: 1fr;
+  }
+
+  .game-panel {
+    padding: 10px;
+  }
+
+  .controls {
+    line-height: 2;
+  }
+}
+
