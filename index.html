@@ -36,6 +36,15 @@ aside{display:flex;flex-direction:column;gap:12px}
 .item small{display:block;color:#c5cbe0;margin-top:5px}
 #missions p{margin:8px 0}
 #loading{position:absolute;inset:0;display:grid;place-items:center;background:#8ed5e9;color:#17233a;font-weight:bold;z-index:2}
+.auth-panel{max-width:1600px;margin:14px auto 0;padding:14px 18px;background:#1c2541;border:1px solid #39466c;border-radius:13px}
+.auth-panel h2{margin:0 0 5px}
+.auth-panel p{margin:6px 0}
+#authForm{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+#authForm input{min-width:190px;flex:1;background:#101426;color:white;border:1px solid #536184;border-radius:8px;padding:11px}
+.auth-actions{display:flex;gap:8px}
+#signedIn{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#authStatus{margin-bottom:0}
+@media(max-width:850px){.auth-panel{margin:12px}}
 @media(max-width:850px){main{grid-template-columns:1fr}aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){aside{grid-template-columns:1fr}header{align-items:flex-start}#game{min-height:350px;height:55vh}}
 </style>
@@ -52,6 +61,26 @@ aside{display:flex;flex-direction:column;gap:12px}
     <div>✨ XP <b id="xp">0</b></div>
   </div>
 </header>
+
+<section id="authPanel" class="auth-panel">
+  <div id="authForms">
+    <h2>👤 Player account</h2>
+    <p>Sign up or log in with a username and password. No email field needed.</p>
+    <form id="authForm">
+      <input id="authUsername" autocomplete="username" minlength="3" maxlength="16" pattern="[A-Za-z0-9_.-]{3,16}" placeholder="Username (3–16 characters)" required>
+      <input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Password (at least 8 characters)" required>
+      <div class="auth-actions">
+        <button type="submit" id="loginButton">LOG IN</button>
+        <button type="button" id="signupButton">CREATE ACCOUNT</button>
+      </div>
+    </form>
+  </div>
+  <div id="signedIn" hidden>
+    <b>Signed in as <span id="signedInName"></span></b>
+    <button type="button" id="logoutButton">LOG OUT</button>
+  </div>
+  <p id="authStatus" role="status" aria-live="polite">Connect to save your progress to your account.</p>
+</section>
 
 <main>
 <section class="panel">
@@ -101,6 +130,13 @@ aside{display:flex;flex-direction:column;gap:12px}
 
 <script type="module">
 import * as THREE from "three";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const SUPABASE_URL = "https://ntauxcljwnhbiyyorqzs.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_k1NNMIEPCtkYdUmpnPM48w_klXbQ-oI";
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let currentUser = null;
+let currentUsername = null;
 
 const container=document.getElementById("game");
 const scene=new THREE.Scene();
@@ -298,6 +334,7 @@ function addItem(t){
  coins+=15;xp+=20;
  if(xp>=level*100){xp-=level*100;level++;notify("🎉 LEVEL UP! Level "+level);}
  renderInventory();updateStats();
+ saveGame(false);
 }
 
 // Controls
@@ -343,48 +380,154 @@ renderer.domElement.addEventListener("pointerdown",e=>{
  const obj=makeFurniture(t);
  obj.position.set(point.x,0,point.z);
  obj.rotation.y=rotation;
+ obj.userData.type=selected;
  scene.add(obj);placedObjects.push(obj);
  inventory[selected]--;
  if(inventory[selected]<=0){delete inventory[selected];selected=null;}
  placed++;coins+=5;xp+=10;
  if(xp>=level*100){xp-=level*100;level++;notify("🎉 LEVEL UP! Level "+level);}
  renderInventory();updateStats();
+ saveGame(false);
  document.getElementById("selectedText").textContent=selected?"Selected: "+selected:"No furniture selected.";
  notify("✨ Furniture placed!");
 });
 document.getElementById("cancel").onclick=()=>{selected=null;renderInventory();document.getElementById("selectedText").textContent="No furniture selected.";};
 
 // Save and load
-function saveGame(){
- const data={
+function buildSaveData(){
+ return {
   coins,xp,level,inventory,collected,placed,
   crates:crates.map(c=>c.visible),
-  objects:placedObjects.map(o=>({x:o.position.x,z:o.position.z,rotation:o.rotation.y,type:types.find(t=>inventoryTypeName(o))?.id}))
+  objects:placedObjects.map(o=>({x:o.position.x,z:o.position.z,rotation:o.rotation.y,type:o.userData.type}))
  };
- // Store placed object geometry by its original type via userData.
- data.objects=placedObjects.map(o=>({x:o.position.x,z:o.position.z,rotation:o.rotation.y,type:o.userData.type}));
- localStorage.setItem("blockhouse3d",JSON.stringify(data));
- notify("💾 Game saved!");
 }
-function inventoryTypeName(o){return o.userData.type}
-document.getElementById("save").onclick=saveGame;
-
+async function saveGame(showToast=true){
+ const data=buildSaveData();
+ try{localStorage.setItem("blockhouse3d",JSON.stringify(data));}catch(e){console.warn("Local save unavailable",e);}
+ if(currentUser){
+  const {error}=await supabase.from("game_saves").upsert({
+   user_id:currentUser.id,save_data:data,updated_at:new Date().toISOString()
+  },{onConflict:"user_id"});
+  if(error){console.error("Cloud save failed:",error);setAuthStatus("Cloud save failed: "+error.message);}
+  else if(showToast)notify("☁️ Progress saved to your account!");
+ }else if(showToast){notify("💾 Saved on this device. Log in to sync your account.");}
+}
+function applySaveData(d){
+ if(!d||typeof d!=="object")return;
+ coins=Number(d.coins)||0;xp=Number(d.xp)||0;level=Math.max(1,Number(d.level)||1);
+ Object.keys(inventory).forEach(k=>delete inventory[k]);
+ if(d.inventory&&typeof d.inventory==="object"){
+  for(const t of types){const n=Number(d.inventory[t.id]);if(Number.isInteger(n)&&n>0&&n<1000)inventory[t.id]=n;}
+ }
+ collected=Number(d.collected)||0;placed=Number(d.placed)||0;
+ if(Array.isArray(d.crates))d.crates.forEach((v,i)=>{if(crates[i])crates[i].visible=Boolean(v);});
+ (Array.isArray(d.objects)?d.objects:[]).forEach(o=>{
+  const t=types.find(t=>t.id===o.type);if(!t||!Number.isFinite(o.x)||!Number.isFinite(o.z))return;
+  const obj=makeFurniture(t);obj.position.set(o.x,0,o.z);obj.rotation.y=Number(o.rotation)||0;obj.userData.type=t.id;
+  scene.add(obj);placedObjects.push(obj);
+ });
+ renderInventory();updateStats();
+}
+function clearCurrentWorldSave(){
+ for(const obj of placedObjects)scene.remove(obj);
+ placedObjects.length=0;
+ crates.forEach(c=>c.visible=true);
+ coins=0;xp=0;level=1;collected=0;placed=0;selected=null;
+ Object.keys(inventory).forEach(k=>delete inventory[k]);
+ renderInventory();updateStats();
+}
 function loadGame(){
  try{
   const d=JSON.parse(localStorage.getItem("blockhouse3d"));
-  if(!d)return;
-  coins=d.coins||0;xp=d.xp||0;level=d.level||1;
-  Object.assign(inventory,d.inventory||{});
-  collected=d.collected||0;placed=d.placed||0;
-  if(Array.isArray(d.crates))d.crates.forEach((v,i)=>{if(crates[i])crates[i].visible=v;});
-  (d.objects||[]).forEach(o=>{
-   const t=types.find(t=>t.id===o.type);if(!t)return;
-   const obj=makeFurniture(t);obj.position.set(o.x,0,o.z);obj.rotation.y=o.rotation||0;obj.userData.type=t.id;
-   scene.add(obj);placedObjects.push(obj);
-  });
- }catch(e){console.warn("Save could not be loaded",e);}
- renderInventory();updateStats();
+  if(d)applySaveData(d);
+  else{renderInventory();updateStats();}
+ }catch(e){console.warn("Save could not be loaded",e);renderInventory();updateStats();}
 }
+async function loadAccountSave(){
+ const {data,error}=await supabase.from("game_saves").select("save_data").eq("user_id",currentUser.id).maybeSingle();
+ if(error){setAuthStatus("Signed in, but couldn't load cloud progress: "+error.message);return;}
+ clearCurrentWorldSave();
+ if(data?.save_data)applySaveData(data.save_data);
+ else setAuthStatus("Account ready! This account has no saved progress yet.");
+}
+function setAuthStatus(message){document.getElementById("authStatus").textContent=message;}
+function usernameEmail(username){
+ return username.trim().toLowerCase()+"@users.islandtycoons.invalid";
+}
+function validUsername(username){
+ return /^[a-zA-Z0-9_.-]{3,16}$/.test(username);
+}
+function showSignedIn(user,username){
+ currentUser=user;currentUsername=username;
+ document.getElementById("authForms").hidden=true;
+ document.getElementById("signedIn").hidden=false;
+ document.getElementById("signedInName").textContent=username;
+}
+async function createAccount(){
+ const username=document.getElementById("authUsername").value.trim();
+ const password=document.getElementById("authPassword").value;
+ if(!validUsername(username)){setAuthStatus("Username must be 3–16 characters: letters, numbers, dot, dash or underscore.");return;}
+ if(password.length<8){setAuthStatus("Password must be at least 8 characters.");return;}
+ setAuthStatus("Checking username...");
+ const lower=username.toLowerCase();
+ const {data:existing,error:checkError}=await supabase.from("profiles").select("id").eq("username_lower",lower).maybeSingle();
+ if(checkError){setAuthStatus("Profile check failed. Run the setup SQL from supabase/setup.sql. "+checkError.message);return;}
+ if(existing){setAuthStatus("That username is already taken. Try another.");return;}
+ setAuthStatus("Creating your account...");
+ const {data,error}=await supabase.auth.signUp({
+  email:usernameEmail(username),password,
+  options:{data:{username}}
+ });
+ if(error){setAuthStatus("Signup failed: "+error.message);return;}
+ if(!data.user){setAuthStatus("Supabase did not return an account. Please try again.");return;}
+ if(!data.session){setAuthStatus("Account created, but email confirmation is still enabled. Turn OFF Confirm email in Supabase.");return;}
+ const {error:profileError}=await supabase.from("profiles").insert({
+  id:data.user.id,username,username_lower:lower
+ });
+ if(profileError){
+  await supabase.auth.signOut();
+  setAuthStatus("Account was created but its username profile could not be saved: "+profileError.message+". Check the profile INSERT policy in the setup SQL.");
+  return;
+ }
+ showSignedIn(data.user,username);
+ clearCurrentWorldSave();
+ await saveGame(false);
+ setAuthStatus("Account created! Your progress will now save to this account.");
+}
+async function login(){
+ const username=document.getElementById("authUsername").value.trim();
+ const password=document.getElementById("authPassword").value;
+ if(!validUsername(username)){setAuthStatus("Enter your username (3–16 characters).");return;}
+ if(!password){setAuthStatus("Enter your password.");return;}
+ setAuthStatus("Logging in...");
+ const {data,error}=await supabase.auth.signInWithPassword({email:usernameEmail(username),password});
+ if(error){setAuthStatus("Login failed: "+error.message);return;}
+ const {data:profile,error:profileError}=await supabase.from("profiles").select("username").eq("id",data.user.id).maybeSingle();
+ if(profileError||!profile){await supabase.auth.signOut();setAuthStatus("Your player profile is missing. Contact the game owner.");return;}
+ showSignedIn(data.user,profile.username||username);
+ await loadAccountSave();
+ setAuthStatus("Welcome back, "+(profile.username||username)+"! Your cloud progress is loaded.");
+}
+document.getElementById("authForm").addEventListener("submit",async e=>{e.preventDefault();await login();});
+document.getElementById("signupButton").addEventListener("click",createAccount);
+document.getElementById("logoutButton").addEventListener("click",async()=>{
+ await saveGame(false);
+ await supabase.auth.signOut();
+ currentUser=null;currentUsername=null;
+ document.getElementById("authForms").hidden=false;
+ document.getElementById("signedIn").hidden=true;
+ setAuthStatus("Logged out. Your cloud save is safe; log back in to load it.");
+});
+supabase.auth.getSession().then(async({data})=>{
+ if(data.session){
+  const user=data.session.user;
+  const username=user.user_metadata?.username||user.email?.split("@")[0]||"Player";
+  showSignedIn(user,username);
+  await loadAccountSave();
+  setAuthStatus("Welcome back, "+username+"! Your cloud progress is loaded.");
+ }
+});
+
 // Set type metadata on placed objects.
 const originalFurnitureClick=renderer.domElement;
 // resize
@@ -437,7 +580,7 @@ function animate(){
 }
 animate();
 
-window.addEventListener("beforeunload",saveGame);
+window.addEventListener("beforeunload",()=>{if(!currentUser){try{localStorage.setItem("blockhouse3d",JSON.stringify(buildSaveData()));}catch(e){}}});
 document.getElementById("loading").style.display="none";
 notify("Welcome to BLOCKHOUSE! Find your first crate.");
 </script>
